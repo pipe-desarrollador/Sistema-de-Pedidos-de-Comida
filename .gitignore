@@ -1,9 +1,0 @@
-node_modules
-.env
-backend/.env
-dist
-build
-coverage
-
-# Copia en la raíz (el archivo usado por la app está en frontend-cliente/public/)
-/pedidos-ya-ding-dong.mp3
