@@ -1,130 +1,96 @@
-# 🍔 Sistema de Pedidos por QR con Notificación en Tiempo Real
+# Sistema de pedidos por QR con notificación en tiempo real
 
-## 📌 Descripción del Proyecto
+Aplicación funcional para restaurantes: los clientes navegan el menú, arman el pedido y confirman desde el celular; el personal actualiza el estado en un panel admin. Los cambios de estado se reflejan **al instante** en el dispositivo del cliente mediante **Socket.io** (sin recargar la página).
 
-Sistema web de pedidos para restaurantes y negocios de comida, donde los clientes pueden escanear un código QR para visualizar el menú, realizar pedidos desde su celular y recibir una notificación cuando su pedido esté listo.
-
-El sistema cuenta con:
-
-* Frontend para clientes
-* Panel de administración
-* Backend con API REST
-* Base de datos MySQL
-* Gestión de pedidos en tiempo real (base para futuras mejoras con sockets)
+**Repositorio:** [github.com/pipe-desarrollador/Sistema-de-Pedidos-de-Comida](https://github.com/pipe-desarrollador/Sistema-de-Pedidos-de-Comida)
 
 ---
 
-# 🚀 Tecnologías Utilizadas
+## Contenido del monorepo
 
-## Frontend
-
-* React
-* Vite
-* Tailwind CSS
-* JavaScript
-
-## Backend
-
-* Node.js
-* Express.js
-* MySQL2
-* dotenv
-* cors
-
-## Base de Datos
-
-* MySQL
-
-## Herramientas
-
-* Git
-* GitHub
-* Postman
-* Cursor IDE
-* VS Code
+| Carpeta | Descripción |
+|---------|-------------|
+| `backend/` | API REST (Express), MySQL, **Socket.io** (mismo puerto HTTP) |
+| `frontend-cliente/` | SPA cliente: menú, carrito premium, seguimiento del pedido activo, toasts y sonido cuando el pedido está **listo** |
+| `frontend-admin/` | Panel: listado de pedidos, cambio de estado, actualización en vivo vía socket |
+| `database/schema.sql` | Esquema MySQL (`categorias`, `productos`, `pedidos`, `detalle_pedido`) |
+| `docs/arquitectura.md` | Referencia de diseño y flujos |
+| `frontend-cliente/public/pedidos-ya-ding-dong.mp3` | Sonido al marcar pedido como listo (cliente) |
 
 ---
 
-# 🧩 Funcionalidades
+## Tecnologías
 
-## 👤 Cliente
-
-* Ver menú por categorías
-* Agregar productos al carrito
-* Realizar pedidos
-* Seleccionar método de pago
-* Ver confirmación del pedido
-* Recibir notificación cuando el pedido esté listo
-
-## 🛠️ Administrador
-
-* Ver pedidos en tiempo real
-* Cambiar estado de pedidos:
-
-  * Pendiente
-  * Preparando
-  * Listo
-* Visualizar detalle del pedido
-* Gestionar flujo de cocina
+- **Backend:** Node.js, Express, MySQL2, Socket.io, cors, dotenv  
+- **Cliente:** React, Vite, Tailwind CSS, Framer Motion, Lucide React, react-toastify, socket.io-client  
+- **Admin:** React, Vite, Tailwind CSS, react-toastify, socket.io-client  
+- **Base de datos:** MySQL  
 
 ---
 
-# 🗂️ Estructura del Proyecto
+## Funcionalidades principales
+
+### Cliente
+
+- Menú por categorías, búsqueda y filtros  
+- Carrito flotante, panel lateral tipo app de delivery, persistencia en `localStorage`  
+- Creación de pedido contra la API  
+- Seguimiento del **pedido activo**: estado visible (pendiente / preparando / listo), indicador “en vivo”, toasts en cambios relevantes  
+- Sonido cuando el estado pasa a **listo** (archivo MP3 en `public/`)  
+
+### Administrador
+
+- Listado de pedidos con detalle de ítems  
+- Botones para pasar de **pendiente** → **preparando** → **listo** (PUT `/api/pedidos/:id`)  
+- Lista se actualiza por eventos **`admin_pedido_creado`** y **`admin_pedido_actualizado`**  
+
+### Backend y tiempo real
+
+- Cliente entra en la sala `pedido_{id}` tras crear (o recuperar) un pedido; recibe **`pedido_actualizado`** `{ pedidoId, estado, mensaje }`.  
+- Admin entra en la sala `admin`; recibe eventos globales cuando se crea o actualiza un pedido.  
+- El servidor HTTP escucha en **`0.0.0.0`** por defecto para permitir acceso por IP en la LAN (véase variables `HOST` / `PORT`).  
+
+---
+
+## Requisitos previos
+
+- Node.js 18+  
+- MySQL con base `qr_orders` (o la que configures en `.env`)  
+- Git  
+
+---
+
+## Clonar el repositorio
 
 ```bash
-Sistema de Pedidos QR/
-│
-├── backend/
-│   ├── src/
-│   │   ├── config/
-│   │   ├── routes/
-│   │   ├── controllers/
-│   │   ├── services/
-│   │   ├── models/
-│   │   └── index.js
-│   │
-│   ├── .env
-│   └── package.json
-│
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── services/
-│   │   └── App.jsx
-│   │
-│   └── package.json
-│
-└── README.md
+git clone https://github.com/pipe-desarrollador/Sistema-de-Pedidos-de-Comida.git
+cd Sistema-de-Pedidos-de-Comida
 ```
 
 ---
 
-# ⚙️ Instalación del Proyecto
+## Base de datos
 
-## 1️⃣ Clonar repositorio
+1. Crea la base e importa el esquema (desde cliente MySQL o Workbench ejecutando):
 
-```bash
-git clone URL_DEL_REPOSITORIO
-```
+   `database/schema.sql`
+
+2. Poblar productos de ejemplo **alineados al menú del cliente** (recomendado después de crear tablas):
+
+   ```bash
+   cd backend
+   npm install
+   cp .env.example .env    # Si aún no existe; edita credenciales
+   npm run seed
+   ```
+
+   El script `seed` trunca pedidos relacionados y reinserta categorías y los 14 productos con IDs fijos coherentes con `frontend-cliente/src/components/Menu.jsx`.
 
 ---
 
-# 🛠️ Configuración Backend
+## Variables de entorno (backend)
 
-## Entrar a carpeta backend
-
-```bash
-cd backend
-```
-
-## Instalar dependencias
-
-```bash
-npm install
-```
-
-## Crear archivo `.env`
+Archivo **`backend/.env`** (usa `backend/.env.example` como guía):
 
 ```env
 DB_HOST=localhost
@@ -133,194 +99,109 @@ DB_USER=root
 DB_PASSWORD=TU_PASSWORD
 DB_NAME=qr_orders
 PORT=3000
+HOST=0.0.0.0
+# Opcional: orígenes CORS separados por coma (para Vite en IP local)
+# CORS_ORIGIN=http://localhost:5173,http://localhost:5174,http://192.168.0.10:5173
 ```
 
-## Ejecutar backend
+Arranque:
 
 ```bash
-npm start
-```
-
-Servidor disponible en:
-
-```bash
-http://localhost:3000
-```
-
----
-
-# 💻 Configuración Frontend
-
-## Entrar a carpeta frontend
-
-```bash
-cd frontend
-```
-
-## Instalar dependencias
-
-```bash
+cd backend
 npm install
+npm start
+# desarrollo con recarga:
+# npm run dev
 ```
 
-## Ejecutar frontend
+API y WebSockets: `http://localhost:3000` (health: `GET /api/health`).
+
+---
+
+## Frontends
+
+### Variables (cliente y admin)
+
+Para desarrollo solo en esta PC suele bastar el valor por defecto (mismo `hostname` y puerto `3000` del API).  
+Para **probar desde otro dispositivo en la misma WiFi**, copia `.env.example` a `.env` en cada frontend y usa la **IP LAN** de la máquina donde corre el backend:
+
+```env
+VITE_API_URL=http://192.168.0.10:3000/api
+VITE_SOCKET_URL=http://192.168.0.10:3000
+```
+
+Reemplaza `192.168.0.10` por tu IPv4 real (`ipconfig` en Windows).
+
+### Cliente
 
 ```bash
-npm run dev
+cd frontend-cliente
+npm install
+npm run dev -- --host
 ```
 
-Frontend disponible en:
+### Admin
 
 ```bash
-http://localhost:5173
+cd frontend-admin
+npm install
+npm run dev -- --host
 ```
 
+`--host` permite abrir la URL que muestra Vite (ej. `http://192.168.x.x:5173`) desde el celular. Asegura que el firewall permita los puertos del backend (**3000**) y de Vite (**5173** / **5174**).
+
 ---
 
-# 🗄️ Base de Datos
+## API útil
 
-## Crear base de datos
+| Método | Ruta | Uso |
+|--------|------|-----|
+| `GET` | `/api/menu` | Menú agrupado por categoría |
+| `GET` | `/api/productos` | Lista de productos |
+| `POST` | `/api/pedidos` | Crear pedido (`metodo_pago`, `items: [{ producto_id, cantidad }]`) |
+| `GET` | `/api/pedidos` | Resumen de pedidos (admin) |
+| `GET` | `/api/pedidos/:id` | Detalle de un pedido |
+| `PUT` / `PATCH` | `/api/pedidos/:id` | Body `{ "estado": "preparando" \| "listo" }` (transiciones válidas según backend) |
 
-```sql
-CREATE DATABASE qr_orders;
+---
+
+## Flujo resumido
+
+1. Cliente elige productos y confirma el pedido.  
+2. Se guarda seguimiento del pedido activo y conexión a Socket.io sala `pedido_{id}`.  
+3. Admin ve el nuevo pedido (socket + recarga opcional periódica en admin).  
+4. Admin pasa el pedido a **preparando** y luego a **listo**.  
+5. El cliente ve el estado y recibe toast + sonido al estar **listo**.  
+
+---
+
+## Build de producción
+
+```bash
+cd frontend-cliente && npm run build
+cd frontend-admin && npm run build
 ```
 
----
-
-# 📦 Tablas principales
-
-## productos
-
-* id
-* nombre
-* descripcion
-* precio
-* categoria_id
-* disponible
-
-## categorias
-
-* id
-* nombre
-
-## pedidos
-
-* id
-* estado
-* total
-* metodo_pago
-* fecha
-
-## detalle_pedido
-
-* id
-* pedido_id
-* producto_id
-* cantidad
-* subtotal
+Los estáticos quedan en `dist/` de cada frontend; sírvelos detrás de un servidor web o estático según tu despliegue.
 
 ---
 
-# 🔌 Endpoints Principales
+## Subir el código a GitHub (primera vez)
 
-## Obtener menú
+Si el remoto aún no está configurado:
 
-```http
-GET /api/menu
+```bash
+git remote add origin https://github.com/pipe-desarrollador/Sistema-de-Pedidos-de-Comida.git
+git branch -M main
+git add .
+git commit -m "Versión inicial: pedidos QR, tiempo real y paneles cliente/admin"
+git push -u origin main
 ```
 
-## Obtener productos
-
-```http
-GET /api/productos
-```
-
-## Crear pedido
-
-```http
-POST /api/pedidos
-```
-
-### Body ejemplo
-
-```json
-{
-  "metodo_pago": "efectivo",
-  "items": [
-    {
-      "producto_id": 1,
-      "cantidad": 2
-    }
-  ]
-}
-```
+(No subas `.env` con secretos reales; el repositorio ignora `.env` mediante `.gitignore`.)
 
 ---
 
-## Obtener pedidos
+## Licencia
 
-```http
-GET /api/pedidos
-```
-
----
-
-## Cambiar estado de pedido
-
-```http
-PUT /api/pedidos/:id
-```
-
-### Body ejemplo
-
-```json
-{
-  "estado": "listo"
-}
-```
-
----
-
-# 📱 Flujo del Sistema
-
-1. Cliente escanea QR
-2. Cliente visualiza menú
-3. Agrega productos al carrito
-4. Realiza pedido
-5. Pedido llega al panel administrador
-6. Cocina prepara pedido
-7. Admin cambia estado a "listo"
-8. Cliente recibe notificación
-9. Cliente reclama pedido
-
----
-
-# 🎯 Objetivo del Proyecto
-
-Digitalizar el proceso de pedidos en restaurantes pequeños y medianos mediante una solución moderna, rápida y fácil de usar.
-
----
-
-# 💡 Futuras Mejoras
-
-* Notificaciones con WebSockets
-* Autenticación de administradores
-* Sistema multi-restaurante
-* Dashboard con estadísticas
-* Pagos online
-* Impresión automática de tickets
-* Integración con WhatsApp
-* Panel de productos
-* Generación automática de QR
-
----
-
-# 👨‍💻 Equipo de Desarrollo
-
-Proyecto desarrollado como MVP para sistema de pedidos inteligentes mediante QR.
-
----
-
-# 📄 Licencia
-
-Proyecto de uso educativo y comercial.
+Uso educativo y comercial según necesidad del equipo.

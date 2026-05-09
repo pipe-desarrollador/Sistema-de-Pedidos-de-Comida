@@ -1,4 +1,8 @@
-const { emitPedido } = require('../utils/socketEmit');
+const {
+  emitPedidoActualizadoCliente,
+  emitPedidoCreado,
+  emitPedidoActualizadoAdmin,
+} = require('../utils/socketEmit');
 const pedidosService = require('../services/pedidosService');
 const HttpError = require('../errors/HttpError');
 
@@ -8,7 +12,8 @@ function createPedidosController(io) {
       try {
         const pedidoId = await pedidosService.crearPedidoTransaccional(req.body ?? {});
         const pedido = await pedidosService.fetchPedidoCompleto(pedidoId);
-        emitPedido(io, 'pedido:creado', { pedido_id: pedidoId, pedido });
+        emitPedidoCreado(io, pedidoId, pedido);
+        emitPedidoActualizadoCliente(io, pedido);
         res.status(201).json(pedido);
       } catch (e) {
         next(e);
@@ -45,7 +50,8 @@ function createPedidosController(io) {
       try {
         const { estado } = req.body ?? {};
         const pedido = await pedidosService.actualizarEstadoPedido(req.params.id, estado);
-        emitPedido(io, 'pedido:actualizado', { pedido_id: pedido.id, pedido });
+        emitPedidoActualizadoCliente(io, pedido);
+        emitPedidoActualizadoAdmin(io, pedido);
         res.json(pedido);
       } catch (e) {
         next(e);

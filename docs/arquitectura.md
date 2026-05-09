@@ -1,6 +1,6 @@
 # Arquitectura — Sistema de pedidos por QR con notificación en tiempo real
 
-Documento de referencia para el MVP descrito en `Documentacion.docx`. No incluye implementación funcional; define piezas, flujos y herramientas.
+Documento de referencia de arquitectura del MVP (visión, flujos y piezas). Complementa el `README.md` de la raíz del repositorio.
 
 ---
 
@@ -123,4 +123,4 @@ flowchart LR
 
 ## 8. Referencia
 
-Requisitos de negocio y alcance detallado: `Documentacion.docx` (raíz del proyecto).
+Resumen funcional y de uso: véase `README.md` en la raíz del proyecto.

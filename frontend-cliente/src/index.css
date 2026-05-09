@@ -2,8 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  @apply m-0 min-h-screen bg-slate-100 font-sans text-slate-900 antialiased;
+  @apply m-0 min-h-screen bg-[#f5f7fb] font-sans text-slate-900 antialiased;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
 }
 
 #root {

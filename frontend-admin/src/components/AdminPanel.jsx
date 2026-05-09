@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
+import { getApiBaseUrl } from '../config';
+import { getAdminSocket } from '../services/socket';
 import OrderCard from './OrderCard';
 
-const API_BASE_URL = 'http://localhost:3000/api';
-
 async function fetchOrderDetail(id) {
-  const response = await fetch(`${API_BASE_URL}/pedidos/${id}`);
+  const response = await fetch(`${getApiBaseUrl()}/pedidos/${id}`);
   if (!response.ok) {
     throw new Error(`No se pudo cargar el pedido ${id}`);
   }
@@ -13,8 +13,9 @@ async function fetchOrderDetail(id) {
 }
 
 async function updateOrderStatus(id, estado) {
+  const api = getApiBaseUrl();
   const payload = { estado };
-  const putResponse = await fetch(`${API_BASE_URL}/pedidos/${id}`, {
+  const putResponse = await fetch(`${api}/pedidos/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -24,7 +25,7 @@ async function updateOrderStatus(id, estado) {
     return putResponse.json();
   }
 
-  const patchResponse = await fetch(`${API_BASE_URL}/pedidos/${id}`, {
+  const patchResponse = await fetch(`${api}/pedidos/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -42,6 +43,7 @@ function AdminPanel() {
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [socketConnected, setSocketConnected] = useState(false);
 
   const loadOrders = useCallback(async (background = false) => {
     if (background) {
@@ -52,7 +54,7 @@ function AdminPanel() {
 
     setError('');
     try {
-      const response = await fetch(`${API_BASE_URL}/pedidos`);
+      const response = await fetch(`${getApiBaseUrl()}/pedidos`);
       if (!response.ok) {
         throw new Error('No se pudo obtener la lista de pedidos.');
       }
@@ -68,15 +70,48 @@ function AdminPanel() {
   }, []);
 
   useEffect(() => {
-    loadOrders(false);
+    const t = setTimeout(() => {
+      loadOrders(false);
+    }, 0);
+    return () => clearTimeout(t);
   }, [loadOrders]);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      loadOrders(true);
-    }, 5000);
+    const socket = getAdminSocket();
 
-    return () => clearInterval(interval);
+    const onConnect = () => {
+      setSocketConnected(true);
+      socket.emit('join:admin');
+    };
+
+    const onDisconnect = () => setSocketConnected(false);
+
+    const refresh = () => {
+      loadOrders(true);
+    };
+
+    socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
+    socket.on('admin_pedido_creado', refresh);
+    socket.on('admin_pedido_actualizado', refresh);
+
+    if (socket.connected) {
+      onConnect();
+    } else {
+      socket.connect();
+    }
+
+    return () => {
+      socket.off('connect', onConnect);
+      socket.off('disconnect', onDisconnect);
+      socket.off('admin_pedido_creado', refresh);
+      socket.off('admin_pedido_actualizado', refresh);
+    };
+  }, [loadOrders]);
+
+  useEffect(() => {
+    const id = setInterval(() => loadOrders(true), 10000);
+    return () => clearInterval(id);
   }, [loadOrders]);
 
   const handleUpdateStatus = async (orderId, estado) => {
@@ -95,12 +130,26 @@ function AdminPanel() {
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
       <section className="mb-6 rounded-3xl bg-slate-900 p-6 text-white shadow-panel">
-        <p className="text-sm uppercase tracking-wider text-slate-300">Panel administrador</p>
-        <h1 className="mt-1 text-3xl font-bold">Gestion de pedidos en tiempo real</h1>
-        <p className="mt-2 text-sm text-slate-300">
-          Actualizacion automatica cada 5 segundos.
-          {refreshing ? ' Sincronizando...' : ' Sistema sincronizado.'}
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-sm uppercase tracking-wider text-slate-300">Panel administrador</p>
+            <h1 className="mt-1 text-3xl font-bold">Gestión de pedidos en tiempo real</h1>
+            <p className="mt-2 text-sm text-slate-300">
+              Actualización instantánea por WebSocket; respaldo cada 2 min.
+              {refreshing ? ' Sincronizando…' : ''}
+            </p>
+          </div>
+          <span
+            className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wide ${
+              socketConnected ? 'bg-emerald-500/20 text-emerald-200' : 'bg-amber-500/20 text-amber-200'
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${socketConnected ? 'animate-pulse bg-emerald-400' : 'bg-amber-400'}`}
+            />
+            {socketConnected ? 'Socket conectado' : 'Reconectando…'}
+          </span>
+        </div>
       </section>
 
       {loading && (
